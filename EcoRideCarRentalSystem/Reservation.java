@@ -1,38 +1,59 @@
+import java.time.LocalDate;
+
 public class Reservation {
+    private static int idCounter = 1000; // static counter to auto-generate IDs
+    private final String reservationId;  // unique ID for each reservation
     private Customer customer;
     private Vehicle vehicle;
     private int days;
     private int totalKm;
     private double finalFee;
     private static final double DEPOSIT = 5000;
-    // Composition: each Reservation owns one Invoice
+
+    // Detailed breakdown
+    private double base;
+    private double discount;
+    private double extraKmCost;
+    private double tax;
+    private double taxRate;
+    private double totalBeforeAdjustment;
+
     private Invoice invoice;
 
+    private LocalDate bookingDate;   // ✅ date when the booking was made
+    private LocalDate startDate; 
+    private double serviceCharge;
 
-    public Reservation(Customer customer, Vehicle vehicle, int days, int totalKm) {
+    public Reservation(Customer customer, Vehicle vehicle, int days, int totalKm, LocalDate startDate) {
+        this.reservationId = "R" + (++idCounter);
         this.customer = customer;
         this.vehicle = vehicle;
         this.days = days;
         this.totalKm = totalKm;
+        this.bookingDate = LocalDate.now();
+        this.startDate = startDate;
     }
 
     public void calculateFinalFee() {
-        double base = vehicle.getDailyrent() * days;
-        double taxRate = getTaxRate(vehicle.getCategory());
+        base = vehicle.getDailyrent() * days;
+        taxRate = getTaxRate(vehicle.getCategory());
         int freeKm = getFreeKm(vehicle.getCategory());
         double extraCharge = getExtraKmCharge(vehicle.getCategory());
-        double extraKmCost = 0;
+        extraKmCost = 0;
 
         if (totalKm > freeKm * days) {
             extraKmCost = (totalKm - (freeKm * days)) * extraCharge;
         }
 
-        double discount = (days >= 7) ? 0.10 * base : 0;
+        discount = (days >= 7) ? 0.10 * base : 0;
         double subtotal = base - discount + extraKmCost;
-        double tax = subtotal * (taxRate / 100);
-        finalFee = subtotal + tax - DEPOSIT;
+        tax = subtotal * (taxRate / 100);
+        totalBeforeAdjustment = subtotal + tax - DEPOSIT;
 
-        
+        // 🔹 Apply polymorphic customer service charge adjustment
+        double adjustedAmount = customer.applyCustomerAdjustment(totalBeforeAdjustment);
+        serviceCharge = adjustedAmount - totalBeforeAdjustment;  // Extract service fee
+        finalFee = adjustedAmount;
     }
 
     private double getTaxRate(String cat) {
@@ -66,23 +87,67 @@ public class Reservation {
     }
 
     public void generateInvoice() {
-     // Create a new Invoice object by passing all necessary data
-     invoice = new Invoice(
-        customer.getName(),
-        vehicle.getId(),
-        vehicle.getCategory(),
-        days,
-        totalKm,
-        finalFee
-     );
-
-      // Delegate the printing/displaying to the Invoice class
-     invoice.printInvoice();
+        invoice = new Invoice(
+            customer,
+            vehicle,
+            days,
+            totalKm,
+            base,
+            discount,
+            extraKmCost,
+            taxRate,
+            tax,
+            DEPOSIT,
+            serviceCharge,
+            finalFee
+        );
+        invoice.printInvoice();
     }
 
+    public boolean isValidReservation() {
+    // Rule 1: Vehicle must be available
+     
+
+    // Rule 2: Must book at least 3 days in advance
+     LocalDate minAllowedDate = bookingDate.plusDays(3);
+     if (startDate.isBefore(minAllowedDate)) {
+        System.out.println("❌ You must schedule your booking at least 3 days in advance.");
+        return false;
+     }
+
+    // Rule 3: Ensure base customer & vehicle details are valid
+     if (customer == null || vehicle == null) {
+        System.out.println("❌ Invalid reservation details.");
+        return false;
+     }
+
+     // Passed all checks ✅
+     return true;
+    }
+
+
+    //public void displayReservation() {
+        //System.out.println("Customer: " + customer.getName() + " | Vehicle ID: " + vehicle.getId() +
+                           //" | Days: " + days + " | Km: " + totalKm + " | Final Fee: LKR " + finalFee);
+    //}
 
     public void displayReservation() {
-        System.out.println("Customer: " + customer.getName() + " | Vehicle ID: " + vehicle.getId() + " | Days: " + days + " | Km: " + totalKm + " | Final Fee: LKR " + finalFee);
+     System.out.println("Reservation ID: " + reservationId +
+                       " | Customer: " + customer.getName() +
+                       " | Vehicle ID: " + vehicle.getId() +
+                       " | Days: " + days +
+                       " | Km: " + totalKm +
+                       " | Final Fee: LKR " + finalFee);
     }
+
+    public String getReservationId() {
+     return reservationId;
+    }
+
+    public Customer getCustomer() {
+     return customer;
+    }
+
 }
+
 

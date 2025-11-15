@@ -14,6 +14,10 @@ public abstract class Customer {
     public abstract void getCustomerInfo();
 
 
+    // New polymorphic method that can adjust final fee
+    public abstract double applyCustomerAdjustment(double totalAmount);
+
+
     public String getEmail() {
         return email;
     }

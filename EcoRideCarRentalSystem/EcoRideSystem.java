@@ -1,3 +1,4 @@
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
@@ -26,6 +27,8 @@ public class EcoRideSystem {
             System.out.println("3. View Available Vehicles");
             System.out.println("4. Make Reservation");
             System.out.println("5. View Reservations");
+            System.out.println("6. Remove Vehicle");
+            System.out.println("7. Search Reservations");
             System.out.println("0. Exit");
             System.out.print("Enter your choice: ");
             choice = scanner.nextInt();
@@ -37,6 +40,8 @@ public class EcoRideSystem {
                 case 3 -> viewAvailableVehicles();
                 case 4 -> makeReservation();
                 case 5 -> viewReservations();
+                case 6 -> removeVehicle();
+                case 7 -> searchReservations();
                 case 0 -> System.out.println("Exiting system. Goodbye!");
                 default -> System.out.println("Invalid choice. Please try again.");
             }
@@ -71,21 +76,42 @@ public class EcoRideSystem {
         // Polymorphism in action
         Customer customer;
         if (type == 1) {
+           String NIC_no;
 
-            System.out.print("Enter NIC No: ");
-            int NIC_no = sc.nextInt();
-            //check the customer is already registered
+           while (true) {
+             System.out.print("Enter NIC No: ");
+             NIC_no = sc.nextLine();
+
+             if (isValidNIC(NIC_no)) {
+              break; // valid → exit loop
+             } else {
+              System.out.println("❌ Invalid NIC format! Enter again.");
+              System.out.println("Valid formats: 9 digits + V/X  (ex: 911042754V)");
+              System.out.println("                12 digits      (ex: 200400112778)");
+             }
+            }
+
             customer = new LocalCustomer(name, contact, email, NIC_no);
+
         } else {
+            String passportnumber;
 
-            //check the customer is already registered
-            System.out.print("Enter passportnumber: ");
-            int passportnumber = sc.nextInt();
+            while (true) {
+             System.out.print("Enter passport number: ");
+             passportnumber = sc.nextLine();
 
-            System.out.print("Enter Country: ");
-            String country = sc.nextLine();
-            
-            customer = new ForeignCustomer(name, contact, email, passportnumber, country);
+             if (isValidPassport(passportnumber)) {
+              break;
+             } else {
+              System.out.println("❌ Invalid passport number! Try again.");
+              System.out.println("Passport must be 5–9 characters (letters & digits only).");
+             }
+           }
+
+           System.out.print("Enter Country: ");
+           String country = sc.nextLine();
+
+           customer = new ForeignCustomer(name, contact, email, passportnumber, country);
         }
 
         // Add to list
@@ -123,56 +149,77 @@ public class EcoRideSystem {
     private void viewAvailableVehicles() {
         System.out.println("\n[View Available Vehicles]");
         
-        System.out.println("\n[Available Vehicles]");
+        if (vehicles.isEmpty()) {
+            System.out.println("No Vehicles found.");
+            return;
+        }
+
         for (Vehicle v : vehicles) {
-            if (v.getStatus().equalsIgnoreCase("Available")) {
                 v.displayInfo();
-            }
         }
     }
 
     // ---------- Option 4: Make Reservation ----------
     private void makeReservation() {
-        System.out.println("\n[Make Reservation]");
+     System.out.println("\n[Make Reservation]");
 
-        System.out.print("Enter customer email: ");
-        String email = scanner.nextLine();
-        Customer customer = findCustomerByEmail(email);
+     System.out.print("Enter customer email: ");
+     String email = scanner.nextLine();
+     Customer customer = findCustomerByEmail(email);
 
-        if (customer == null) {
-            System.out.println("Customer not found. Please register first!");
-            return;
-        }
-
-        System.out.print("Enter Vehicle ID to book: ");
-        int id = getIntInput();
-        Vehicle vehicle = findVehicleById(id);
-
-        if (vehicle == null) {
-            System.out.println("Vehicle not found!");
-            return;
-        }
-
-        if (!vehicle.getStatus().equalsIgnoreCase("Available")) {
-            System.out.println("Sorry, vehicle is not available!");
-            return;
-        }
-
-        System.out.print("Enter number of rental days: ");
-        int days = getIntInput();
-        System.out.print("Enter total kilometers expected: ");
-        int km = getIntInput();
-
-        Reservation reservation = new Reservation(customer, vehicle, days, km);
-        reservation.calculateFinalFee();
-
-        reservations.add(reservation);
-        vehicle.setStatus("Reserved");
-
-        reservation.generateInvoice();
-        System.out.println("Reservation completed successfully!");
-        
+    if (customer == null) {
+        System.out.println("Customer not found. Please register first!");
+        return;
     }
+
+    System.out.print("Enter Vehicle ID to book: ");
+    int id = getIntInput();
+    Vehicle vehicle = findVehicleById(id);
+
+    if (vehicle == null) {
+        System.out.println("Vehicle not found!");
+        return;
+    }
+
+    if (!vehicle.getStatus().equalsIgnoreCase("Available")) {
+        System.out.println("Sorry, vehicle is not available!");
+        return;
+    }
+
+    System.out.print("Enter number of rental days: ");
+    int days = getIntInput();
+
+    System.out.print("Enter total kilometers expected: ");
+    int km = getIntInput();
+
+    // ✅ New Part: ask for the scheduled start date
+    System.out.print("Enter booking start date (YYYY-MM-DD): ");
+    String dateInput = scanner.nextLine();
+
+    LocalDate startDate;
+    try {
+        startDate = LocalDate.parse(dateInput);
+    } catch (Exception e) {
+        System.out.println("❌ Invalid date format! Use YYYY-MM-DD.");
+        return;
+    }
+
+    // ✅ Create reservation with date (auto-ID inside Reservation constructor)
+    Reservation reservation = new Reservation(customer, vehicle, days, km, startDate);
+
+    // ✅ Validate booking rules (3 days advance & availability)
+    if (!reservation.isValidReservation()) {
+        System.out.println("⚠️ Reservation failed due to rule violation.");
+        return;
+    }
+
+    reservation.calculateFinalFee();
+    reservations.add(reservation);
+    vehicle.setStatus("Reserved");
+
+    reservation.generateInvoice();
+    System.out.println("✅ Reservation completed successfully!");
+}
 
     // ---------- Option 5: View Reservations ----------
     private void viewReservations() {
@@ -228,6 +275,69 @@ public class EcoRideSystem {
             }
         }
     }
+
+
+    private void removeVehicle() {
+        System.out.println("\n[Remove Vehicle]");
+        System.out.print("Enter Vehicle ID to remove: ");
+        int id = getIntInput();
+
+        Vehicle vehicle = findVehicleById(id);
+        if (vehicle == null) {
+            System.out.println("⚠️ Vehicle not found!");
+            return;
+        }
+
+        vehicles.remove(vehicle);
+        System.out.println("✅ Vehicle removed successfully!");
+    }
+
+
+    public void searchReservations(){
+     System.out.println("\n[Search Reservation]");
+     System.out.println("Search by: 1. Reservation ID  2. Customer Name");
+     int option = getIntInput();
+      // consume newline
+
+     boolean found = false;
+
+     if (option == 1) {
+        System.out.print("Enter Reservation ID (e.g., R1001): ");
+        String rid = scanner.nextLine();
+
+        for (Reservation r : reservations) {
+            if (r.getReservationId().equalsIgnoreCase(rid)) {
+                r.displayReservation();
+                found = true;
+                break;
+            }
+        }
+     } else if (option == 2) {
+        System.out.print("Enter Customer Name: ");
+        String name = scanner.nextLine();
+
+        for (Reservation r : reservations) {
+            if (r.getCustomer().getName().equalsIgnoreCase(name)) {
+                r.displayReservation();
+                found = true;
+            }
+        }
+     }
+
+     if (!found) {
+        System.out.println("❌ No matching reservation found!");
+     }
+    }
+
+    private boolean isValidNIC(String nic) {
+      return nic.matches("^[0-9]{9}[VvXx]$") || nic.matches("^[0-9]{12}$");
+    }
+
+    private boolean isValidPassport(String passport) {
+      return passport.matches("^[A-Za-z0-9]{5,9}$");
+    }
+
+
 
     // ---------- Main ----------
     public static void main(String[] args) {

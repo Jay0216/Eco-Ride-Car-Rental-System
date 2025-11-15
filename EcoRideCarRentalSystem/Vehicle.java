@@ -25,6 +25,10 @@ public class Vehicle {
         return dailyrent;
     }
 
+    public String getModelName(){
+        return modelname;
+    }
+
     public String getStatus() {
         return status;
     }
