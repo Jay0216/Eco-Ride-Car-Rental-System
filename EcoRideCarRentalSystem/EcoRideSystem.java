@@ -73,7 +73,7 @@ public class EcoRideSystem {
         
 
 
-        // Polymorphism in action
+        
         Customer customer;
         if (type == 1) {
            String NIC_no;
@@ -91,6 +91,7 @@ public class EcoRideSystem {
              }
             }
 
+            // Polymorphism in action
             customer = new LocalCustomer(name, contact, email, NIC_no);
 
         } else {
@@ -111,6 +112,7 @@ public class EcoRideSystem {
            System.out.print("Enter Country: ");
            String country = sc.nextLine();
 
+           // Polymorphism in action
            customer = new ForeignCustomer(name, contact, email, passportnumber, country);
         }
 
@@ -122,8 +124,7 @@ public class EcoRideSystem {
         customer.getCustomerInfo();
 
 
-        // Dummy code
-        //System.out.println("→ Customer registration feature coming soon...");
+        
     }
 
     // ---------- Option 2: Add Vehicle ----------

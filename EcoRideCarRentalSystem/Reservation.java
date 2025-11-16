@@ -88,19 +88,23 @@ public class Reservation {
 
     public void generateInvoice() {
         invoice = new Invoice(
-            customer,
-            vehicle,
-            days,
-            totalKm,
-            base,
-            discount,
-            extraKmCost,
-            taxRate,
-            tax,
-            DEPOSIT,
-            serviceCharge,
-            finalFee
+          customer.getName(),
+          vehicle.getId(),
+          vehicle.getModelName(),
+          vehicle.getCategory(),
+          vehicle.getDailyrent(),
+          days,
+          totalKm,
+          base,
+          discount,
+          extraKmCost,
+          taxRate,
+          tax,
+          DEPOSIT,
+          serviceCharge,
+          finalFee
         );
+        
         invoice.printInvoice();
     }
 
